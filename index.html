@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OrderChat PK — WhatsApp Order Book for Small Sellers</title>
+<meta name="description" content="Paste a WhatsApp order message, get a clean order book. Confirmation messages, COD tracking and return-rate stats for small Pakistani sellers. Free, no sign-up, works offline.">
+<style>
+  :root{--green:#128c4a;--green2:#25d366;--dark:#0b2e1f;--bg:#f4f7f5;--card:#fff;--ink:#17251e;--muted:#64756b;--line:#dde7e0;--amber:#b7791f;--red:#c0392b;--blue:#1d6fb8}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  header{background:linear-gradient(135deg,var(--dark),var(--green));color:#fff;padding:34px 20px 28px;text-align:center}
+  header h1{font-size:clamp(26px,5vw,40px);letter-spacing:-.5px}
+  header h1 span{color:var(--green2)}
+  header p{max-width:640px;margin:10px auto 0;opacity:.92}
+  .badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:3px 12px;border-radius:999px;font-size:13px;margin-bottom:12px}
+  main{max-width:1080px;margin:0 auto;padding:22px 16px 60px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .stat b{font-size:24px;display:block}
+  .stat small{color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1fr 1.35fr;gap:18px;align-items:start}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .card h2{font-size:18px;margin-bottom:6px}
+  .card p.hint{color:var(--muted);font-size:14px;margin-bottom:12px}
+  textarea,input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fbfdfc}
+  textarea{min-height:118px;resize:vertical}
+  label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin:10px 0 4px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 16px;cursor:pointer}
+  .primary{background:var(--green);color:#fff;width:100%;margin-top:14px}
+  .primary:hover{background:#0e743c}
+  .ghost{background:#eef4f0;color:var(--dark)}
+  .small{padding:6px 10px;font-size:13px;border-radius:8px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .toolbar input{flex:1;min-width:140px}
+  .toolbar select{width:auto}
+  .order{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;background:#fbfdfc}
+  .order-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .order h3{font-size:16px}
+  .amount{font-weight:800;color:var(--green)}
+  .meta{color:var(--muted);font-size:14px;margin-top:2px;word-break:break-word}
+  .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;color:#fff}
+  .s-New{background:var(--amber)}.s-Confirmed{background:var(--blue)}.s-Shipped{background:#7d5ba6}.s-Delivered{background:var(--green)}.s-Returned{background:var(--red)}
+  .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .actions a{text-decoration:none}
+  .wa{background:var(--green2);color:#06351a}
+  .empty{color:var(--muted);text-align:center;padding:28px 10px}
+  footer{text-align:center;color:var(--muted);font-size:14px;padding:24px}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;font-size:14px}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="badge">For WhatsApp sellers in Pakistan 🇵🇰</div>
+  <h1>Order<span>Chat</span> PK</h1>
+  <p>Your orders live lost inside chat threads. Paste the customer's WhatsApp message — get a clean order, a one-tap confirmation, and COD tracking. No sign-up. No monthly fee. Works offline.</p>
+</header>
+
+<main>
+  <section class="stats" id="stats"></section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1. Paste the WhatsApp message</h2>
+      <p class="hint">Copy the customer's message and paste it here. Name, phone, address and amount are picked out automatically. Fix anything, then save.</p>
+      <textarea id="paste" placeholder="Assalam o alaikum, mujhe 2 black shirts chahiye&#10;Name: Ahmed Raza&#10;Phone: 0300-1234567&#10;Address: House 12, Street 3, Mardan&#10;Total: Rs 2,500 COD"></textarea>
+      <button class="ghost small" id="parseBtn" style="margin-top:8px">Read message ↓</button>
+
+      <label>Customer name</label><input id="fName" placeholder="Ahmed Raza">
+      <div class="row">
+        <div><label>Phone (WhatsApp)</label><input id="fPhone" placeholder="0300-1234567"></div>
+        <div><label>Amount (PKR)</label><input id="fAmount" type="number" min="0" placeholder="2500"></div>
+      </div>
+      <label>Items</label><input id="fItems" placeholder="2x black shirt (L)">
+      <label>Address</label><input id="fAddress" placeholder="House 12, Street 3, Mardan">
+      <div class="row">
+        <div><label>Payment</label>
+          <select id="fPay"><option>COD</option><option>Paid online</option><option>Advance paid</option></select></div>
+        <div><label>Status</label>
+          <select id="fStatus"><option>New</option><option>Confirmed</option><option>Shipped</option><option>Delivered</option><option>Returned</option></select></div>
+      </div>
+      <button class="primary" id="saveBtn">Save order</button>
+    </section>
+
+    <section class="card">
+      <h2>2. Your order book</h2>
+      <p class="hint">Tap <b>Confirm on WhatsApp</b> — a ready message opens in the customer's chat. They reply YES, you mark Confirmed. Fewer returned parcels.</p>
+      <div class="toolbar">
+        <input id="search" placeholder="Search name, phone, item…">
+        <select id="filter"><option value="">All statuses</option><option>New</option><option>Confirmed</option><option>Shipped</option><option>Delivered</option><option>Returned</option></select>
+        <button class="ghost small" id="csvBtn">Export CSV</button>
+      </div>
+      <div id="orders"></div>
+    </section>
+  </div>
+</main>
+
+<footer>OrderChat PK — built for small sellers. Your orders stay in your own browser (localStorage), nothing is uploaded anywhere.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = "orderchat-pk-v1";
+let orders = load();
+
+function load(){
+  try{ const raw = localStorage.getItem(KEY); if(raw) return JSON.parse(raw); }catch(e){}
+  return [
+    {id:1,name:"Ahmed Raza (demo)",phone:"0300-1234567",amount:2500,items:"2x black shirt (L)",address:"House 12, Street 3, Mardan",pay:"COD",status:"New",date:today()},
+    {id:2,name:"Fatima Noor (demo)",phone:"0321-7654321",amount:1800,items:"1x embroidered kurti (M)",address:"Block B, Peshawar",pay:"COD",status:"Confirmed",date:today()},
+    {id:3,name:"Bilal Khan (demo)",phone:"0345-5551234",amount:4200,items:"1x wireless earbuds",address:"Gulberg, Lahore",pay:"Paid online",status:"Delivered",date:today()}
+  ];
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(orders)); }
+function today(){ return new Date().toISOString().slice(0,10); }
+function pkr(n){ return "Rs " + Number(n||0).toLocaleString("en-PK"); }
+function esc(s){ return String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2200); }
+
+/* ---------- paste parsing ---------- */
+function parseMessage(text){
+  const out = {};
+  const phone = text.match(/(?:\+?92|0)3\d{2}[- ]?\d{7}/);
+  if(phone) out.phone = phone[0].replace(/^\+?92/,"0");
+  const amount = text.match(/(?:total|amount|price|rs\.?|pkr)\D{0,12}([\d,]{3,})/i) || text.match(/([\d,]{3,})\s*(?:rs|pkr|rupees)/i);
+  if(amount) out.amount = amount[1].replace(/,/g,"");
+  const name = text.match(/(?:name|naam)\s*[:\-]\s*(.+)/i);
+  if(name) out.name = name[1].trim();
+  const address = text.match(/(?:address|addr|pata)\s*[:\-]\s*(.+)/i);
+  if(address) out.address = address[1].trim();
+  const lines = text.split("\n").map(l=>l.trim()).filter(Boolean);
+  const itemLine = lines.find(l => /\d\s*x|chahiye|order|shirt|kurti|shoes|watch|dress|suit/i.test(l) && !/name|phone|address|total/i.test(l));
+  if(itemLine) out.items = itemLine.replace(/^(assalam[^,]*,?\s*)?(mujhe\s*)?/i,"").replace(/\s*chahiye.*$/i,"").trim();
+  if(/cod|cash on delivery/i.test(text)) out.pay = "COD";
+  if(/paid|advance|easypaisa|jazzcash/i.test(text)) out.pay = "Advance paid";
+  return out;
+}
+document.getElementById("parseBtn").onclick = () => {
+  const p = parseMessage(document.getElementById("paste").value);
+  if(p.name) fName.value = p.name;
+  if(p.phone) fPhone.value = p.phone;
+  if(p.amount) fAmount.value = p.amount;
+  if(p.items) fItems.value = p.items;
+  if(p.address) fAddress.value = p.address;
+  if(p.pay) fPay.value = p.pay;
+  toast(Object.keys(p).length ? "Message read — check and save" : "Could not read it — fill the boxes yourself");
+};
+document.getElementById("paste").addEventListener("input", e => {
+  if(e.target.value.length > 25) document.getElementById("parseBtn").click();
+});
+
+/* ---------- CRUD ---------- */
+const fName=document.getElementById("fName"),fPhone=document.getElementById("fPhone"),fAmount=document.getElementById("fAmount"),
+      fItems=document.getElementById("fItems"),fAddress=document.getElementById("fAddress"),fPay=document.getElementById("fPay"),fStatus=document.getElementById("fStatus");
+
+document.getElementById("saveBtn").onclick = () => {
+  if(!fName.value.trim() && !fPhone.value.trim()){ toast("Add at least a name or phone"); return; }
+  orders.unshift({id:Date.now(),name:fName.value.trim(),phone:fPhone.value.trim(),amount:Number(fAmount.value||0),
+    items:fItems.value.trim(),address:fAddress.value.trim(),pay:fPay.value,status:fStatus.value,date:today()});
+  save(); render();
+  ["paste","fName","fPhone","fAmount","fItems","fAddress"].forEach(id=>document.getElementById(id).value="");
+  toast("Order saved ✓");
+};
+function setStatus(id,status){ const o=orders.find(x=>x.id===id); if(o){o.status=status;save();render();} }
+function removeOrder(id){ if(confirm("Delete this order?")){ orders=orders.filter(x=>x.id!==id); save(); render(); } }
+function confirmLink(o){
+  const num = o.phone.replace(/\D/g,"").replace(/^0/,"92");
+  const msg = `Assalam o alaikum ${o.name.split(" (")[0]}! Your order is received:\n• ${o.items||"Items"}\n• Total: ${pkr(o.amount)} (${o.pay})\n• Address: ${o.address||"-"}\nPlease reply YES to confirm, so we can dispatch it. Shukriya!`;
+  return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const q = document.getElementById("search").value.toLowerCase();
+  const f = document.getElementById("filter").value;
+  const list = orders.filter(o => (!f || o.status===f) &&
+    (!q || [o.name,o.phone,o.items,o.address].join(" ").toLowerCase().includes(q)));
+
+  const pending = orders.filter(o=>o.status==="New").length;
+  const codRisk = orders.filter(o=>o.pay==="COD" && ["New","Confirmed","Shipped"].includes(o.status)).reduce((s,o)=>s+o.amount,0);
+  const done = orders.filter(o=>["Delivered","Returned"].includes(o.status));
+  const returnRate = done.length ? Math.round(100*done.filter(o=>o.status==="Returned").length/done.length) : 0;
+  document.getElementById("stats").innerHTML = `
+    <div class="stat"><b>${orders.length}</b><small>Total orders</small></div>
+    <div class="stat"><b>${pending}</b><small>Waiting confirmation</small></div>
+    <div class="stat"><b>${pkr(codRisk)}</b><small>COD money on the road</small></div>
+    <div class="stat"><b>${returnRate}%</b><small>Return rate</small></div>`;
+
+  document.getElementById("orders").innerHTML = list.length ? list.map(o=>`
+    <article class="order">
+      <div class="order-top">
+        <h3>${esc(o.name)||"No name"} <span class="pill s-${o.status}">${o.status}</span></h3>
+        <div class="amount">${pkr(o.amount)}</div>
+      </div>
+      <div class="meta">📦 ${esc(o.items)||"-"} · ${esc(o.pay)} · ${esc(o.date)}</div>
+      <div class="meta">📱 ${esc(o.phone)||"-"} · 📍 ${esc(o.address)||"-"}</div>
+      <div class="actions">
+        ${o.phone?`<a class="wa small" style="border-radius:8px;padding:6px 10px;font-weight:600" target="_blank" rel="noopener" href="${confirmLink(o)}">Confirm on WhatsApp</a>`:""}
+        ${["Confirmed","Shipped","Delivered","Returned"].filter(s=>s!==o.status).map(s=>
+          `<button class="ghost small" onclick="setStatus(${o.id},'${s}')">${s}</button>`).join("")}
+        <button class="ghost small" onclick="removeOrder(${o.id})">Delete</button>
+      </div>
+    </article>`).join("")
+    : `<div class="empty">No orders here yet.<br>Paste a WhatsApp message on the left to add your first order.</div>`;
+}
+document.getElementById("search").oninput = render;
+document.getElementById("filter").onchange = render;
+document.getElementById("csvBtn").onclick = () => {
+  const rows = [["Date","Name","Phone","Items","Amount PKR","Payment","Status","Address"],
+    ...orders.map(o=>[o.date,o.name,o.phone,o.items,o.amount,o.pay,o.status,o.address])];
+  const csv = rows.map(r=>r.map(c=>`"${String(c??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download = "orderchat-orders.csv"; a.click();
+  toast("CSV downloaded");
+};
+render();
+</script>
+</body>
+</html>
