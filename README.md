@@ -2,6 +2,8 @@
 
 **Paste the customer's WhatsApp message. Get a clean order.**
 
+▶ **Try it live:** https://khan11803.github.io/whatsapp-order-book-pk/
+
 Small sellers in Pakistan take orders inside WhatsApp chats — then orders get
 lost in threads, customers never confirm, and cash-on-delivery parcels come
 back. Existing tools are heavy e-commerce suites priced in dollars.
